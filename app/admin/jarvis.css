@@ -1,0 +1,25 @@
+.adminMain{min-width:0}.adminShell nav button[aria-label="Prospecção SEO/GEO"]{font-size:14px}
+.jp{--line:#dde4e5;--teal:#08665c;color:#14282f;font-size:14px;line-height:1.45}
+.jp *{box-sizing:border-box}.jp p,.jp h2{margin:0}.jp h2{font-size:20px;font-weight:700}
+.jpBand,.jpGoal,.jpTools,.jpQA,.jpBand p,.jpTools label{display:flex;align-items:center;gap:12px}
+.jpBand{justify-content:space-between;background:#10343c;color:white;border-radius:16px;padding:24px;flex-wrap:wrap}
+.jpBand h2{font-size:24px;margin:6px 0}.jpBand small{font-weight:700;letter-spacing:1px;color:#99e5cb;font-size:11px}
+.jpBand strong{font-size:25px}.jpBand p{font-size:13px;color:#d4e6e5;gap:5px}
+.jpCards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px 0 12px}
+.jpCards button,.jpBox,.jpQA{border:1px solid var(--line);border-radius:14px;background:white}
+.jpCards button{cursor:pointer;padding:15px;text-align:left;color:#48616b;font-size:13px}
+.jpCards b{display:block;color:#112f3a;font-size:26px;margin-top:5px}
+.jpCards button[aria-pressed=true]{border-color:var(--teal);background:#e5f5ee;color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.jpGoal,.jpNote,.jpQA p{font-size:12px;color:#536572}.jpGoal{flex-wrap:wrap;margin:15px 0 22px}
+.jpGoal progress{height:8px;accent-color:var(--teal);flex:1;max-width:180px}.jpGoal span:last-child{margin-left:auto}
+.jpTools{padding:20px;flex-wrap:wrap}.jpTools h2{margin-right:auto}.jpTools label,.jpTools select{padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:white;font-size:13px;color:inherit}
+.jpTools input{width:128px;border:0;background:transparent;font:inherit}.jpGrid{display:grid;grid-template-columns:1fr 1.15fr .95fr 1.55fr 16px;align-items:center;gap:10px;padding:19px 18px;font-size:13px;overflow-wrap:anywhere}
+.jpHead{background:#f3f6f7;padding-block:11px;font-size:12px;color:#415760;font-weight:bold}
+.jp details{border-top:1px solid var(--line)}.jp summary{cursor:pointer;list-style:none}.jp summary::-webkit-details-marker{display:none}.jp summary:hover,.jpHistory{background:#f6faf9}
+.jp summary svg{justify-self:end}.jp details[open] summary svg{transform:rotate(180deg)}
+.jpBadge{display:inline-block;background:#e8effb;color:#355684;padding:5px 8px;border-radius:9px;font-size:12px}.jpBadge.needs{background:#fff1d2;color:#85480c}.jpBadge.stop{background:#ffe7e8;color:#8b2f3e}.jpBadge.won{background:#dcf6ec;color:var(--teal)}
+.jpAction small{display:block;color:var(--teal);font-size:12px;font-weight:bold}.jpTime{color:#536572}
+.jpHistory,.jpEmpty{padding:18px}.jpHistory p{margin:6px 0;font-size:13px}.jpHistory svg{display:inline;vertical-align:middle}
+.jpEmpty button,.jp a{color:var(--teal);text-decoration:underline;cursor:pointer}.jp .jpNote{margin:14px 0 20px}.jpQA{padding:16px;color:var(--teal)}
+@media(max-width:1100px){.jpCards{grid-template-columns:repeat(3,1fr)}.jpGrid{grid-template-columns:1fr auto 16px}.jpHead{display:none}.jpTime,.jpAction{grid-column:1/4}.jpTime:before{content:"Último contato · "}.jpGrid svg{grid-column:3;grid-row:1}.jpGoal span:last-child{margin:0}}
+@media(max-width:580px){.jpCards{grid-template-columns:repeat(2,1fr)}.jpCards button{padding:12px}.jpCards button:first-child{grid-column:span 2;display:flex;align-items:center;justify-content:space-between}.jpCards b{margin:0}.jpTools>*{width:100%}.jpTools input{width:90%}.jpGrid{padding:16px 12px;gap:7px}.jpBadge{max-width:124px}.jpBand{padding:18px}.jpBand h2{font-size:21px}}

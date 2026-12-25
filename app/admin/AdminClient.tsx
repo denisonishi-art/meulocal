@@ -7,10 +7,11 @@ import {
 
 import {getManualAttempt,clearManualAttempt,requireAcquisitionReceipt,acquisitionFailure} from '@/lib/acquisition/manual-intent';
 import {initialAcquisitionMessage} from '@/lib/acquisition/message';
+import JarvisPanel from './JarvisPanel';
 import OpenDotsSupervision from './OpenDotsSupervision';
 
 type Candidate={id:string;name:string;address:string;rating:number|null;reviews:number|null;website:string|null;phone:string|null;score:number|null;priority:string;competitorAverageReviews?:number|null;competitionMode?:'local_radius'|'city_region'|'search_market';competitionLabel?:string|null;searchIntent?:string|null};
-type View='overview'|'prospecting'|'leads'|'diagnostics'|'customers'|'automations'|'agents'|'supervision';
+type View='jarvis'|'overview'|'prospecting'|'leads'|'diagnostics'|'customers'|'automations'|'agents'|'supervision';
 type DiagnosticCatalogRow={id:string;business_name:string;url:string;niche?:string|null;region?:string|null;created_at?:string;status?:string;reportReady:boolean;reportCount:number;contact:{state:string;label:string;evidenceAt:string|null;channel:string|null}};
 type Overview={
   kpis:{leads:number;conversations:number;customers:number;onboardingPending:number;automationsActive:number;diagnosticsOpen:number;diagnosticConversions:number;paidCheckouts:number};
@@ -19,7 +20,7 @@ type Overview={
 };
 
 const labels:Record<View,string>={
-  overview:'Visão geral',prospecting:'Prospecção',leads:'Leads',diagnostics:'Diagnósticos',
+  jarvis:'Prospecção SEO/GEO',overview:'Visão geral',prospecting:'Busca anterior',leads:'Leads',diagnostics:'Diagnósticos',
   customers:'Clientes',automations:'Automações',agents:'Agentes',supervision:'Supervisão'
 };
 
@@ -44,7 +45,8 @@ export default function AdminClient(){
  const[manualEmails,setManualEmails]=useState<Record<string,{email:string;sourceUrl:string}>>({});
  const[dispatchPreview,setDispatchPreview]=useState<Array<{name:string;status:string;reasons:string[]}>>([]);
  const[contactCheck,setContactCheck]=useState<Array<{id:string;canSend?:boolean;sendToken?:string|null;emailVerifyToken?:string|null;emailVerificationStatus?:string;recipient?:string;name:string;channel:string;email?:string|null;phoneFound?:boolean;phone?:string|null;reason:string;ghlStatus?:string;eligibilityStatus?:string;eligibilityReasons?:string[];identifierStatus?:string;existingContact?:boolean;dnd?:boolean}>>([]);
- const[view,setView]=useState<View>('overview');
+ const[view,setView]=useState<View>('jarvis');
+ const[revision,setRevision]=useState(0);
  const[data,setData]=useState<Overview|null>(null);const[loadingData,setLoadingData]=useState(true);const[dataError,setDataError]=useState('');
  const[niche,setNiche]=useState('');const[region,setRegion]=useState('');const[rows,setRows]=useState<Candidate[]>([]);const[selected,setSelected]=useState<string[]>([]);const[busy,setBusy]=useState(false);const[msg,setMsg]=useState('');const[diagMsg,setDiagMsg]=useState('');const[deliveryPeriod,setDeliveryPeriod]=useState<'all'|'week'|'month'>('all');const[replyingTo,setReplyingTo]=useState<string|null>(null);const[replyText,setReplyText]=useState('');
 
@@ -60,7 +62,8 @@ export default function AdminClient(){
   finally{setCatalogLoading(false)}
  }
  async function loadOverview(){setLoadingData(true);setDataError('');try{const r=await fetch('/api/admin/overview',{cache:'no-store'});const j=await r.json();if(r.status===401){setSessionExpired(true);throw new Error('Sessão administrativa expirada. Entre novamente para continuar.');}if(!r.ok)throw new Error(j.error||'Falha ao carregar operação');setData(j)}catch(e:any){setDataError(e.message)}finally{setLoadingData(false)}}
- useEffect(()=>{loadOverview();loadCatalog();try{const saved=JSON.parse(window.localStorage.getItem('meulocal-acquisition-drafts-v3')||'null');if(saved&&Array.isArray(saved.drafts)&&saved.drafts.length){setPrepared(saved.drafts);setNiche(saved.niche||'');setRegion(saved.region||'');setMsg('Campanha recuperada. As mensagens foram preservadas; nenhum envio realizado.')}}catch{}try{const pending=JSON.parse(window.sessionStorage.getItem('meulocal-prospect-search-resume-v1')||'null');if(pending&&typeof pending.niche==='string'&&typeof pending.region==='string'){setNiche(pending.niche);setRegion(pending.region);window.sessionStorage.removeItem('meulocal-prospect-search-resume-v1');}}catch{}},[]);
+ useEffect(()=>{if(view!=='jarvis'){loadOverview();loadCatalog()}},[view==='jarvis']);
+ useEffect(()=>{try{const saved=JSON.parse(window.localStorage.getItem('meulocal-acquisition-drafts-v3')||'null');if(saved&&Array.isArray(saved.drafts)&&saved.drafts.length){setPrepared(saved.drafts);setNiche(saved.niche||'');setRegion(saved.region||'');setMsg('Campanha recuperada. As mensagens foram preservadas; nenhum envio realizado.')}}catch{}try{const pending=JSON.parse(window.sessionStorage.getItem('meulocal-prospect-search-resume-v1')||'null');if(pending&&typeof pending.niche==='string'&&typeof pending.region==='string'){setNiche(pending.niche);setRegion(pending.region);window.sessionStorage.removeItem('meulocal-prospect-search-resume-v1');}}catch{}},[]);
  const attention=useMemo(()=>data?data.kpis.onboardingPending+(data.infrastructure.ghlJobs||[]).filter((x:any)=>x.status==='failed').length+(data.infrastructure.syncLogs||[]).filter((x:any)=>x.status==='failed').length:0,[data]);
  const catalogById=useMemo(()=>new Map(catalog.map(d=>[d.id,d])),[catalog]);
  const filteredDiagnostics=useMemo(()=>{
@@ -355,29 +358,30 @@ if(!selected.length)return;setBusy(true);setMsg('');try{
 
  async function logout(){await fetch('/api/admin/session',{method:'DELETE'});window.location.href='/admin-login'}
 
- const nav=(id:View,Icon:any)=><button className={view===id?'active':''} onClick={()=>setView(id)}><Icon/>{labels[id]}</button>;
+ const nav=(id:View,Icon:any)=><button aria-label={labels[id]} className={view===id?'active':''} onClick={()=>setView(id)}><Icon/>{labels[id]}</button>;
 
  return <main className="adminShell">
    <aside>
      <a className="adminBrand" href="/admin"><span><MapPin size={18}/></span>MeuLocal <b>Admin</b></a>
      <nav>
-       {nav('overview',Gauge)}{nav('prospecting',Search)}{nav('leads',Users)}{nav('diagnostics',ClipboardCheck)}
+       {nav('jarvis',Activity)}{nav('overview',Gauge)}{nav('prospecting',Search)}{nav('leads',Users)}{nav('diagnostics',ClipboardCheck)}
        {nav('supervision',ShieldCheck)}{nav('customers',Building2)}{nav('automations',Workflow)}{nav('agents',Bot)}
        <a href="/admin/aprendizado"><Sparkles/>Aprendizado</a>
      </nav>
-     <div className="adminSafety"><ShieldCheck/><div><strong>Operação protegida</strong><small>Admin separado da área do cliente. GHL e integrações ficam nos bastidores.</small></div></div>
+     <div className="adminSafety"><ShieldCheck/><div><strong>Operação protegida</strong><small>Jarvis acompanha o piloto. Envios exigem aprovação de Denis.</small></div></div>
      <button className="adminLogout" onClick={logout}><LogOut/>Sair</button>
    </aside>
 
    <section className="adminMain">
      <header>
-       <div><span>CENTRO DE COMANDO</span><h1>{labels[view]}</h1><p>{view==='overview'?'A operação do MeuLocal em uma única tela.':view==='prospecting'?'Encontre e aprove oportunidades para abordagem.':'Dados reais da operação, sem precisar entrar no GHL.'}</p></div>
-       <div className="headerActions"><button className="refreshBtn" onClick={loadOverview} disabled={loadingData}><RefreshCw/>Atualizar</button><div className={attention?'agentOnline attention':'agentOnline'}><i/> {dataError?'Consulta indisponível':loadingData?'Consultando operação':!data?'Operação não verificada':attention?attention+' ponto(s) de atenção':'Sem alertas na amostra consultada'}</div></div>
+       <div><span>CENTRO DE COMANDO</span><h1>{labels[view]}</h1><p>{view==='jarvis'?'Acompanhe as clínicas, os retornos e as próximas ações.':view==='overview'?'A operação do MeuLocal em uma única tela.':view==='prospecting'?'Encontre e aprove oportunidades para abordagem.':'Dados reais da operação, sem precisar entrar no GHL.'}</p></div>
+       <div className="headerActions"><button className="refreshBtn" onClick={()=>view==='jarvis'?setRevision(v=>v+1):loadOverview()} disabled={view!=='jarvis'&&loadingData}><RefreshCw/>Atualizar</button>{view!=='jarvis'&&<div className={attention?'agentOnline attention':'agentOnline'}><i/> {dataError?'Consulta indisponível':loadingData?'Consultando operação':!data?'Operação não verificada':attention?attention+' ponto(s) de atenção':'Sem alertas na amostra consultada'}</div>}</div>
      </header>
 
-     {sessionExpired&&<div className="adminMessage error" role="alert"><strong>Sessão administrativa expirada.</strong> Faça login novamente para retomar a prospecção. <a href="/admin-login?next=%2Fadmin" style={{fontWeight:700,textDecoration:'underline'}}>Entrar novamente no MeuLocal</a>. Nenhum envio foi realizado.</div>}
-     {dataError&&<div className="adminMessage error">{dataError}</div>}
-     {loadingData&&!data&&<div className="adminLoading">Carregando operação...</div>}
+     {view==='jarvis'&&<JarvisPanel revision={revision}/>}
+     {view!=='jarvis'&&sessionExpired&&<div className="adminMessage error" role="alert"><strong>Sessão administrativa expirada.</strong> Faça login novamente para retomar a prospecção. <a href="/admin-login?next=%2Fadmin" style={{fontWeight:700,textDecoration:'underline'}}>Entrar novamente no MeuLocal</a>. Nenhum envio foi realizado.</div>}
+     {view!=='jarvis'&&dataError&&<div className="adminMessage error">{dataError}</div>}
+     {view!=='jarvis'&&loadingData&&!data&&<div className="adminLoading">Carregando operação...</div>}
 
      {view==='supervision'&&<OpenDotsSupervision/>}
 
