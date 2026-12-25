@@ -11,6 +11,28 @@ try{
  async function event(f,{amount=18900,link=null,ref=null,checkout=null,subscription=null}={}){return v('select receive_asaas_event($1::jsonb) v',[JSON.stringify({eventId:randomUUID(),eventType:'PAYMENT_CONFIRMED',paymentId:randomUUID(),amountCents:amount,status:'CONFIRMED',payerEmail:f.email,paymentLink:link,externalReference:ref,checkoutId:checkout,subscriptionId:subscription})])}
  const resolve=(e,f,link='lay9mi0r83n79lzn')=>v('select resolve_payment_checkout($1,$2,$3) v',[e.id,link,f.email]);
  await check('approved prices and exact Asaas IDs start disabled',async()=>{const r=(await sql('select * from payment_plan_catalog order by amount_cents')).rows;assert.deepEqual(r.map(p=>[p.id,p.amount_cents,p.checkout_enabled]),[['essencial',18900,false],['inteligencia',28900,false],['legacy_397',39700,false]]);assert.equal(r[0].payment_link_id,'hkztixnoy3z2jxn0');assert.equal(r[1].payment_link_id,'71k8chmbik8gy1ph')});
+ const cutover=read('20261225200000_seo_geo_price.sql');
+ await check('SEO/GEO accepts 497 only on the original monthly link and leaves legacy untouched',async()=>{
+  await db.exec('begin');
+  try{
+   await db.exec(cutover);
+   const f=await fixture(),link='hkztixnoy3z2jxn0';
+   const old=await event(f,{amount:18900,link});
+   await assert.rejects(()=>resolve(old,f,link),/payment_amount_unverified/);
+  }finally{await db.exec('rollback')}
+  await db.exec('begin');
+  try{
+   await db.exec(cutover);
+   const f=await fixture(),link='hkztixnoy3z2jxn0';
+   const e=await event(f,{amount:49700,link,subscription:'seo-test'});
+   const r=await resolve(e,f,link);
+   assert.equal(await v("select amount_cents v from payment_checkouts where id=$1",[r.checkoutId]),49700);
+   assert.equal(await v("select amount_cents v from payment_plan_catalog where id='legacy_397'"),39700);
+   const j=await v('select claim_payment_activation($1,$2,$3) v',[e.id,r.checkoutId,link]);
+   await sql("select complete_payment_activation($1,$2,$3,'linked')",[e.id,j.lease,f.u]);
+   assert.equal(await v("select plan_id v from customer_accounts where business_id=$1",[f.b]),'essencial');
+  }finally{await db.exec('rollback')}
+ });
  const disabled=await fixture();await check('disabled and unknown plans create no account or financial intent',async()=>{await assert.rejects(()=>reserve(disabled,'essencial'),/payment_plan_not_released/);await assert.rejects(()=>reserve(disabled,'unknown'),/payment_plan_invalid/);assert.equal(Number(await v('select count(*) v from customer_accounts')),0)});
  // Fixture-only release. Production migration keeps all purchases false.
  await sql("update payment_plan_catalog set checkout_enabled=true where id in ('essencial','inteligencia')");
@@ -29,5 +51,6 @@ try{
  await check('legacy 397 shared link stays compatible',async()=>{const f=await fixture(),e=await event(f,{amount:39700,link:'lay9mi0r83n79lzn'}),r=await resolve(e,f);assert.equal(await v('select plan_id v from payment_checkouts where id=$1',[r.checkoutId]),'legacy_397')});
  await check('existing subscription blocks a second unanchored purchase',async()=>{const e=await event(b,{amount:18900,link:'hkztixnoy3z2jxn0'});await assert.rejects(()=>resolve(e,b,'hkztixnoy3z2jxn0'),/payment_existing_contract/)});
  await check('new reservation RPC and catalog stay service-only',async()=>{for(const role of ['anon','authenticated']){assert.equal(await v(`select has_function_privilege('${role}','reserve_plan_checkout(uuid,uuid,text,text,text,text)','EXECUTE') v`),false);assert.equal(await v(`select has_table_privilege('${role}','payment_plan_catalog','SELECT') v`),false)}});
+ await check('existing checkouts stop price migration',async()=>{await assert.rejects(()=>db.exec(cutover),/existing_essential_contract_review_required/)});
  console.log(JSON.stringify({status:'PASS',cases:count,remoteCalls:0,realCharges:0,realInvites:0}));
 }finally{await db.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,7 +1,9 @@
 import {ArrowRight,ArrowUpRight,Check,ChartNoAxesCombined,MapPin,Plus,Search,Sparkles,Users,MonitorCheck,ClipboardList,MousePointerClick} from 'lucide-react';
 import styles from './monitor.module.css';
 
+import {paymentPlans} from '../lib/payments/plans';
 import SiteForm from './SiteForm';
+const plan=paymentPlans.essencial;
 const pillars=[
  {icon:Search,title:'Sua visibilidade no Google',question:'Quais buscas merecem sua atenção?',result:'Até 10 palavras-chave prioritárias e sugestões de conteúdo para cada uma. Com o Search Console, você vê também cliques, impressões e posição média por consulta.'},
  {icon:Sparkles,title:'Sua presença nas inteligências artificiais',question:'Que dúvidas o seu site ajuda a responder?',result:'Uma análise das perguntas que o site esclarece e das informações que faltam. Menções da sua marca em respostas de IA só entram quando há evidência registrada.'},
@@ -32,7 +34,7 @@ export default function Home(){
       <h1 id="headline">Seu cliente procura.<br/>Ele encontra <em>você?</em></h1>
       <p>Descubra como sua empresa aparece nas buscas, o que as IAs conseguem entender sobre seus serviços e onde melhorar para gerar mais contatos.</p>
       <Start/><small>Receba o diagnóstico por e-mail. Sem reunião obrigatória.</small>
-      <a className={styles.more} href="#planos">Ver assinatura mensal <ArrowRight size={15}/></a>
+      <a className={styles.more} href="#planos">Conhecer o plano de R$ {plan.amountCents/100}/mês <ArrowRight size={15}/></a>
      </div>
      <aside className={styles.sample} aria-label="Exemplo ilustrativo de relatório de uma clínica">
       <div className={styles.sampleTop}><span><ChartNoAxesCombined size={18}/> Relatório mensal</span><small>Exemplo ilustrativo</small></div>
@@ -63,11 +65,11 @@ export default function Home(){
      <SiteForm/>
     </section>
     <section id="planos" className={styles.plan}>
-     <div><div className={styles.label}><span/> Um plano mensal</div><h2>Monitoramento SEO e GEO</h2>
-      <ul>{['Análise do site e das buscas prioritárias','Comparação com concorrentes e revisão dos caminhos de contato','Relatório mensal com um plano de ação para sua equipe'].map(item=><li key={item}><Check size={18}/>{item}</li>)}</ul><p>Pagamento recorrente pelo Asaas. A assinatura depende da confirmação do pagamento.</p>
+     <div><div className={styles.label}><span/> Um plano mensal</div><h2>MeuLocal — {plan.name}</h2><p>{plan.description}</p>
+      <ul>{['Até 10 palavras-chave e até 5 concorrentes','Comparação mensal dos indicadores disponíveis','Recomendações do que ampliar, reduzir, pausar ou explorar'].map(item=><li key={item}><Check size={18}/>{item}</li>)}</ul><p>Pagamento recorrente pelo Asaas. A assinatura depende da confirmação do pagamento.</p>
      </div>
-     <div><div className={styles.price}>R$ 497 <span>/ mês</span></div>{process.env.MEULOCAL_ASAAS_497_VERIFIED==='true'
-      ? <a className={styles.start} href="https://www.asaas.com/000/c/hkztixnoy3z2jxn0">Assinar pelo Asaas <ArrowRight size={18}/></a>
+     <div><div className={styles.price}>{(plan.amountCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} <span>/ mês</span></div>{process.env.MEULOCAL_ASAAS_497_VERIFIED==='true'
+      ? <a className={styles.start} href={`https://www.asaas.com/000/c/${plan.paymentLinkId}`}>Assinar por R$ {plan.amountCents/100}/mês <ArrowRight size={18}/></a>
       : <><a className={styles.start} href="#analise">Solicitar diagnóstico gratuito <ArrowRight size={18}/></a><small>Assinaturas em breve. O diagnóstico gratuito já pode ser solicitado.</small></>}</div>
     </section>
     <section id="duvidas" className={styles.faq}><h2>Perguntas frequentes</h2>
