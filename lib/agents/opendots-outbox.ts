@@ -1,8 +1,11 @@
 import {getLocationAccessToken,removeOperationalTags} from '../highlevel-operational';
 import {deliverOpenDotsEvent} from './opendots-commercial-bridge';
 
+// Leave pending items and receipts intact. Do not claim or retry while paused.
+function commercialWorkerPaused():boolean { return true }
 /** Only service-role callers can claim or settle jobs. The database owns leases and scope. */
 export async function deliverOpenDotsJob(db:any,eventId:string){
+ if(commercialWorkerPaused())return {ok:false,error:'opendots_paused'};
  const {data:job,error}=await db.rpc('claim_opendots_handoff',{p_event_id:eventId});
  if(error)return {ok:false,error:'handoff_claim_failed'};
  if(!job)return {ok:false,error:'handoff_busy'};
@@ -18,6 +21,7 @@ export async function deliverOpenDotsJob(db:any,eventId:string){
  return {ok:receipt.status==='decision_saved'&&cleanupDone,openDots:receipt,...(!cleanupDone?{error:'operational_tag_cleanup_pending'}:{})};
 }
 export async function drainOpenDotsOutbox(db:any){
+ if(commercialWorkerPaused())return {ok:true,completed:0,pending:null,paused:true};
  const {data:jobs,error}=await db.from('opendots_handoffs').select('event_id').in('state',['pending','processing']).lte('available_at',new Date().toISOString()).order('available_at').order('created_at').limit(2);
  if(error)return {ok:false,error:'handoff_queue_read_failed'};
  let completed=0,pending=0;
@@ -29,6 +33,7 @@ export async function processControlledInbound(db:any,row:any,body:any){
  if(error)return {ok:false,error:'controlled_prepare_failed',httpStatus:503};
  if(prepared.error)return {ok:false,error:prepared.error,httpStatus:409};
  if(prepared.state==='completed')return {ok:true,eventId:row.external_event_id,openDots:prepared.receipt,httpStatus:200};
+ if(commercialWorkerPaused())return {ok:true,eventId:row.external_event_id,httpStatus:202,paused:true};
  const result=await deliverOpenDotsJob(db,row.external_event_id);
  console.info(JSON.stringify({stage:'controlled_handoff',eventId:row.external_event_id,ok:result.ok,status:('openDots' in result?result.openDots?.status:null)||result.error}));
  return {...result,eventId:row.external_event_id,messageId:row.message_id,httpStatus:result.ok?200:503};

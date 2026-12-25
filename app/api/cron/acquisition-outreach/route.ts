@@ -9,7 +9,7 @@ export async function POST(req:Request){return run(req)}
 async function run(req:Request){
  const secret=process.env.CRON_SECRET;
  if(!secret||req.headers.get('authorization')!=='Bearer '+secret)return NextResponse.json({error:'Não autorizado.'},{status:401});
- if(process.env.MEULOCAL_ACQUISITION_OUTREACH_ENABLED!=='true')return NextResponse.json({status:'outreach_disabled',contactStarted:false,processed:0});
+ if(legacyScheduledProspectingPaused()||process.env.MEULOCAL_ACQUISITION_OUTREACH_ENABLED!=='true')return NextResponse.json({status:'outreach_disabled',contactStarted:false,processed:0});
  try{
   const db=dbClient();if(!db)return unavailable();
   const due=await db.rpc('claim_acquisition_cadence');
@@ -35,3 +35,6 @@ async function run(req:Request){
   return finish(result);
  }catch{return unavailable()}
 }
+
+// Jarvis is the sole scheduler for prospecting, even on deployments with stale flags.
+function legacyScheduledProspectingPaused():boolean { return true }

@@ -16,7 +16,10 @@ function autoReplyAuthorizedFor(input:OpenDotsEvent):boolean{
  if(allowlist.length===0)return false;
  return typeof input.contactId==='string'&&allowlist.includes(input.contactId);
 }
+// A paused bridge must never acknowledge an actual delivery or dispatch a message.
+function commercialWorkerPaused():boolean { return true }
 export async function deliverOpenDotsEvent(input:OpenDotsEvent){
+ if(commercialWorkerPaused())return {status:'not_configured'} as const;
  const endpoint=process.env.OPENDOTS_COMMERCIAL_URL;
  const secret=process.env.OPENDOTS_COMMERCIAL_SECRET;
  if(!endpoint||!secret)return {status:'not_configured'} as const;
