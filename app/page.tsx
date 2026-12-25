@@ -5,20 +5,20 @@ import {paymentPlans} from '../lib/payments/plans';
 import SiteForm from './SiteForm';
 const plan=paymentPlans.essencial;
 const pillars=[
- {icon:Search,title:'Sua visibilidade no Google',question:'Como encontram e avaliam sua empresa?',result:'Até 10 palavras-chave prioritárias e sugestões de conteúdo. Quando há dados públicos, comparamos sua nota e o volume de avaliações com empresas da região.'},
- {icon:Sparkles,title:'Sua presença nas inteligências artificiais',question:'Que dúvidas o seu site ajuda a responder?',result:'Uma análise das perguntas que o site esclarece e das informações que faltam. Menções da sua marca em respostas de IA só entram quando há evidência registrada.'},
- {icon:Users,title:'Seus concorrentes',question:'Quem aparece quando alguém procura pelo seu serviço?',result:'Uma comparação com até cinco sites encontrados nas buscas acompanhadas, com exemplos de páginas e temas que você pode explorar.'},
- {icon:MonitorCheck,title:'A saúde do seu site',question:'O que pode dificultar a navegação ou a busca?',result:'Uma lista de páginas com problemas técnicos, como links com erro, títulos ausentes e caminhos duplicados, com indicação do que corrigir primeiro.'},
- {icon:MousePointerClick,title:'A geração de oportunidades comerciais',question:'Quem encontra sua empresa consegue entrar em contato?',result:'Uma revisão dos caminhos até o WhatsApp, telefone, formulário ou agenda. Com dados disponíveis, mostramos visitas, eventos de contato e atendimentos confirmados separadamente.'},
- {icon:ClipboardList,title:'Seu plano de ação personalizado',question:'Onde investir tempo e dinheiro no próximo mês?',result:'Ações em ordem de prioridade, com responsável sugerido e uma forma de verificar o resultado. Quando há dados de mídia e conversão suficientes, indicamos quais palavras-chave priorizar, reduzir, pausar ou explorar.'}
+ {icon:Search,title:'Sua visibilidade no Google',question:'Como encontram e avaliam sua empresa?',result:'Até 10 palavras-chave prioritárias e sugestões de conteúdo. Com dados públicos disponíveis, comparamos a nota e o número de avaliações da sua empresa com os da concorrência local.'},
+ {icon:Sparkles,title:'Sua presença nas inteligências artificiais',question:'Seu site responde às perguntas dos clientes?',result:'Mostramos quais dúvidas têm resposta clara, onde falta informação e quais páginas podem servir de fonte. Se disponíveis no Search Console, incluímos cliques e impressões nas respostas de IA do Google.'},
+ {icon:Users,title:'Seus concorrentes',question:'Quem aparece nas buscas pelo seu serviço?',result:'Comparamos até cinco sites encontrados nas buscas que acompanhamos. Você vê quais páginas aparecem com mais frequência e que temas vale explorar no seu site.'},
+ {icon:MonitorCheck,title:'A saúde do seu site',question:'O que dificulta a navegação no celular?',result:'Testamos a velocidade e a acessibilidade de páginas importantes em uma simulação móvel. Apontamos erros em links e títulos e verificamos os dados estruturados e a identificação de autores e profissionais.'},
+ {icon:MousePointerClick,title:'A geração de oportunidades comerciais',question:'O que acontece depois que alguém visita o site?',result:'Revisamos o caminho até o WhatsApp, telefone, formulário ou agenda. Com dados do GA4 e da sua equipe, separamos visitas, cliques de contato e atendimentos confirmados.'},
+ {icon:ClipboardList,title:'Seu plano de ação personalizado',question:'O que mudou e qual deve ser o próximo passo?',result:'Você recebe prioridades, responsáveis sugeridos e uma forma de medir cada ação. Com dados suficientes de gastos e conversões, indicamos onde ampliar ou reduzir a verba e quais palavras-chave pausar ou testar.'}
 ];
 const questions=[
  ['O que muda depois do diagnóstico gratuito?','A análise gratuita usa informações públicas e chega por e-mail. A assinatura acompanha as mesmas oportunidades ao longo do tempo, verifica o que mudou e propõe as próximas ações. Você pode receber a análise sem marcar uma reunião.'],
- ['Preciso dar acesso às minhas contas?','Para começar, basta informar o site, seu nome e e-mail. Na assinatura, o acesso de leitura ao Google Search Console e ao Google Analytics 4 ou relatórios exportados permitem medir cliques, impressões, posição média e visitas. Nunca envie senhas.'],
+ ['Preciso dar acesso às minhas contas?','Para começar, basta informar o site, seu nome e e-mail. Para medir cliques e impressões na busca e nas respostas de IA do Google, precisamos de acesso de leitura ao Google Search Console ou de relatórios com esses dados. O Google Analytics 4 (GA4) mostra visitas e ações configuradas, como cliques no WhatsApp. Nunca envie senhas.'],
  ['Como vocês acompanham minha reputação?', 'A cada mês, verificamos a nota, o total de avaliações e os temas dos comentários públicos disponíveis. Indicamos fonte e data da consulta. Comparamos a evolução quando temos medições da mesma unidade na mesma fonte. O plano não inclui responder a avaliações nem enviar alertas em tempo real.'],
  ['Como sei se uma palavra-chave está cara?','Se você anuncia, podemos analisar gastos e cliques do Google Ads. Para comparar o custo por atendimento com sua meta, precisamos também dos resultados atribuídos à campanha. Sem esse vínculo, mostramos a limitação e evitamos sugerir cortes sem evidência.'],
  ['O que fica fora da mensalidade?','A mensalidade cobre análise e recomendações. Alterações no site, gestão de anúncios, verba de mídia e gestão de avaliações no Google ficam fora do plano.'],
- ['Existe garantia de aparecer no Google ou nas IAs?','Não. Os resultados variam conforme a pesquisa, o local e a ferramenta. Identificamos o que foi observado e o que ainda precisa ser medido.']
+ ['Existe garantia de aparecer no Google ou nas IAs?','Não. Os resultados variam conforme a pesquisa, o local e a ferramenta. Só registramos uma menção à sua empresa quando temos a resposta documentada. Uma página com respostas claras pode servir de fonte, mas isso não garante que uma IA vá citá-la.']
 ];
 function Brand(){return <a className={styles.brand} href="#top" aria-label="MeuLocal, início"><span><MapPin size={21}/></span>MeuLocal</a>}
 function Start(){return <a className={styles.start} href="#analise">Quero minha análise gratuita <ArrowRight size={18}/></a>}
@@ -53,7 +53,7 @@ export default function Home(){
    <section id="entregas" className={styles.deliveries}><div className={styles.wrap}>
     <div className={styles.label}><span/> Seu relatório mensal</div>
     <h2>O que você recebe todos os meses</h2>
-    <p>O primeiro relatório registra o ponto de partida. Nos seguintes, você acompanha a evolução dos indicadores que já podem ser comparados.</p>
+    <p>O primeiro relatório mostra como sua empresa está hoje. A partir do segundo, comparamos automaticamente os indicadores medidos nas mesmas condições e mostramos o que melhorou e o que precisa de atenção.</p>
     <div className={styles.grid}>{pillars.map(({icon:Icon,title,question,result},i)=><article key={title}>
       <div><Icon size={23}/><span>0{i+1}</span></div><h3>{title}</h3><p>{question}</p><p><strong>O que você recebe</strong> · {result}</p>
     </article>)}</div>
