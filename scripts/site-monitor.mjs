@@ -1,4 +1,5 @@
 /** Node 24, operator's Mac only. No campaign, CRM mutation, newsletter or delivery. */
+import {searchAI} from './atlas/search-ai.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -102,7 +103,7 @@ export async function analyze(plan,engine,read=one,search=searchConsole,live=liv
   const root=await api('/seo_requests/'+requestId);
   check(val(root,'site')===site&&val(root,'origin')==='radar-home'&&val(root,'profile')==='seo-intel'&&
     val(root,'tier')==='manual-review'&&root.fields.review_required?.booleanValue===true,'Pedido fora do Radar');
-  let id=requestId,metrics=null,local=null;
+  let id=requestId,metrics=null,local=null,generative=null;
   const warnings=[];
   const geo=geoEvidence(plan.geo,site,period);
   if(period!==undefined){
@@ -120,6 +121,13 @@ export async function analyze(plan,engine,read=one,search=searchConsole,live=liv
     // create-only: existing or uncertain cycles must be reconciled, never regenerated.
     await api('/seo_requests?documentId='+id,'POST',{fields});
     try{metrics=await search(site,period,process.env.GSC_READONLY_TOKEN)}catch{warnings.push('Search Console indisponível')}
+    if(plan.gscAIApproved===true){
+      try{
+        const result=await searchAI(site,period,process.env.GSC_READONLY_TOKEN,json);
+        if(result)generative={...result,client:businessId,authorized:true,aggregated:true};
+        else warnings.push('Google IA sem dados suficientes');
+      }catch{warnings.push('Relatório de IA do Google indisponível')}
+    }
     if(plan.googleReadApproved===true){
       try{
         const conn=await read('google_business_connections','google_account_id,google_location_id,refresh_token_ciphertext',
@@ -127,16 +135,16 @@ export async function analyze(plan,engine,read=one,search=searchConsole,live=liv
         local=await live(conn);
       }catch{warnings.push('Perfil Google indisponível ou amostra incompleta')}
     }
-  }else check(!businessId&&!plan.googleReadApproved,'Diagnóstico inicial somente público');
+  }else check(!businessId&&!plan.googleReadApproved&&!plan.gscAIApproved,'Diagnóstico inicial somente público');
   let pdf;
   await processRequest({id,site,api,run:async domain=>{pdf=await hermes(domain);return pdf}});
   const receipt=await api('/seo_requests/'+id);
   check(val(receipt,'state')==='review'&&val(receipt,'pdf_sha256')===digest(pdf),'Reconciliar revisão');
   if(period!==undefined)check(val(receipt,'business_id')===businessId&&val(receipt,'period')===period&&
     val(receipt,'site')===site&&val(receipt,'source_request')===requestId,'Reconciliar vínculo mensal');
-  return {id,site,period,metrics,local,pdf,warnings,geo,businessId,state:val(receipt,'state'),pdf_sha256:val(receipt,'pdf_sha256')};
+  return {id,site,period,metrics,generative,local,pdf,warnings,geo,businessId,state:val(receipt,'state'),pdf_sha256:val(receipt,'pdf_sha256')};
 }
-export function report({site,period,metrics:m,pdf,warnings,geo}){
+export function report({site,period,metrics:m,generative,pdf,warnings,geo}){
   const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; object-src data:">
@@ -148,6 +156,7 @@ export function report({site,period,metrics:m,pdf,warnings,geo}){
     m.clicks+' cliques · '+m.impressions+' impressões · CTR '+(100*m.ctr).toFixed(1)+'% · posição média '+m.position.toFixed(1):
     'Sem dados confirmados para o período.')+'<br>Reputação local disponível apenas em consulta autorizada no MeuLocal.</section>':''}
   <p>${warnings.map(esc).join(' · ')}</p>
+  ${generative?'<p>Experiências de IA do Google · '+generative.ai.clicks+' cliques e '+generative.ai.impressions+' impressões, já incluídos no total da busca.</p>':''}
   <h2>Diagnóstico SEO e GEO</h2><p>${geo==null?'A auditoria técnica não comprova menções em respostas de IA.':'Menções observadas na amostra documentada de dez perguntas: '+geo+'/10.'}</p>
   <object type="application/pdf" data="data:application/pdf;base64,${pdf.toString('base64')}">Abra o diagnóstico PDF que acompanha o relatório.</object></html>`;
 }
@@ -156,11 +165,15 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
     check(process.argv[2]==='--review'&&process.argv[3]&&process.env.RCIA_ROOT&&process.env.REVIEW_DIR,'Falta configuração local');
     process.umask(0o077);
     const engine=await import(pathToFileURL(resolve(process.env.RCIA_ROOT,'scripts/seo-hermes.mjs')).href);
-    const result=await analyze(JSON.parse(readFileSync(process.argv[3],'utf8')),engine);
+    const plan=JSON.parse(readFileSync(process.argv[3],'utf8'));
+    const result=await analyze(plan,engine);
+    const atlas=plan.atlas&&result.period
+      ?(await import('./atlas/monthly.mjs')).fromMonitor(plan.atlas,result,plan.previousAtlas):null;
     const dir=join(resolve(process.env.REVIEW_DIR),result.id);
     mkdirSync(dir,{mode:0o700});
     for(const [file,body] of [['diagnostico.pdf',result.pdf],['revisao.html',report(result)]])
       writeFileSync(join(dir,file),body,{mode:0o600,flag:'wx'});
+    if(atlas)writeFileSync(join(dir,'atlas.html'),atlas,{mode:0o600,flag:'wx'});
     console.log('Revisão pendente. Nenhum envio.',result.id,result.warnings);
     if(result.local&&process.stdout.isTTY)console.table(result.local);
   }catch(e){console.error('Processamento interrompido. Confira o pedido antes de tentar novamente.',e.status||'');process.exitCode=1}

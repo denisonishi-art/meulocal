@@ -96,3 +96,37 @@ test('reputação na primeira seção com fonte e data, sem nota presumida',()=>
   {unit:{...p.reputation.unit,url:'javascript:void(0)'}},{unit:{...p.reputation.unit,rating:6}}])
   assert.throws(()=>monthly({...p,reputation:{...p.reputation,...patch}}));
 });
+
+import {searchAI} from './search-ai.mjs';
+test('GSC separado, somente com acesso, sem posição nem parâmetros de usuários',async()=>{
+ const p=demo();const calls=[];
+ const api=async(url,h,b)=>{calls.push(b);return {rows:[{keys:[p.site+'/'],clicks:2,impressions:4,position:1}]}};
+ assert.equal(await searchAI(p.site,p.period,null,api),null);
+ const result=await searchAI(p.site,p.period,'qa',api);
+ assert.deepEqual(calls.map(x=>x.scope),['generativeAi','overall','generativeAi']);
+ assert.equal(calls[0].endDate,'2026-12-31');
+ assert.deepEqual(result.pages,[{path:'/',clicks:2,impressions:4}]);
+});
+function enhanced(period){
+ const p=demo(period),ctx={site:p.site,client:p.client,period};
+ p.generative={...ctx,authorized:true,aggregated:true,ai:{clicks:2,impressions:4},overall:{clicks:5,impressions:10},pages:[]};
+ p.evidence={...ctx,pages:[{...p.audit.pages[0],jsonld:1,bad:0,micro:false,registration:false}],
+ answers:[{path:'/',question:'Onde?',status:'direct',finding:'Recepção'}],
+ lab:[{date:period+'-23',path:'/',version:'13',method:'simulate',profile:'a',lcp:1400,tbt:0,cls:0,performance:90,seo:92,accessibility:80}]};
+ return p;
+}
+test('comparação somente com mesmas condições',()=>{
+ const p=enhanced('2026-12'),previous=enhanced('2026-11');
+ previous.generative.ai.clicks=1;
+ const html=monthly(p,{previous});
+ assert.match(html,/Cliques em IA<\/td><td>1<\/td><td>2<\/td><td>1/);
+ assert.match(html,/LCP \(ms\) \//);
+ assert.match(html,/Respostas diretas/);
+ previous.evidence.lab[0].profile='b';previous.evidence.answers[0].question='Quando?';
+ assert.doesNotMatch(monthly(p,{previous}),/LCP \(ms\) \/|Respostas diretas/);
+});
+test('recusa contexto divergente, dados sem aprovação e HTML trocado',()=>{
+ for(const change of [p=>p.evidence.client='other',p=>p.generative.authorized=false,p=>p.evidence.pages[0].sha='abc',p=>p.evidence.lab[0].cls=null]){
+  const p=enhanced('2026-12');change(p);assert.throws(()=>monthly(p));
+ }
+});

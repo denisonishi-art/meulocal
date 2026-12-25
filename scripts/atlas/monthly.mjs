@@ -1,4 +1,5 @@
 // Local review only. Never invoke network, Hermes, messaging or campaign APIs.
+import {insights} from './insights.mjs';
 import {coordinate} from './atlas.mjs';
 import {geoEvidence} from '../site-monitor.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -55,7 +56,7 @@ function validate(p){
 export function fromMonitor(p,run,previous){
  check(run.site===p.site&&run.period===p.period&&run.businessId===p.client&&
    run.state==='review'&&run.geo===geoEvidence(p.geo,p.site,p.period));
- return monthly(p,{previous,hermes:{client:run.businessId,period:run.period,
+ return monthly({...p,generative:run.generative??null},{previous,hermes:{client:run.businessId,period:run.period,
    site:run.site,state:run.state,pdf:run.pdf,pdf_sha256:run.pdf_sha256}});
 }
 export function monthly(p,{previous,hermes}={}){
@@ -82,6 +83,7 @@ export function monthly(p,{previous,hermes}={}){
     ?'Mesmas buscas no mês anterior: '+hits(old.public)+'/10. Variação em buscas com presença: '+(hits(r.public)-hits(old.public))+'.'
     :'Amostras diferentes ou ausentes. Comparativo indisponível.';
  }
+ const extra=insights(p,previous,table,note);
  const organic=r.organic?table(['Consulta','Cliques','Impressões','CTR','Posição'],r.organic.map(x=>[x.query,x.clicks,x.impressions,x.ctr==null?null:x.ctr+'%',x.position])):note('Search Console indisponível. Cliques, impressões e posição no Google não foram medidos.');
  const adTable=rows=>table(['Termo','Gasto','Cliques','CPC','Atendimentos','Custo por atendimento','Proposta','Motivo'],rows.map(x=>[x.term,brl(x.cost),x.clicks,brl(x.cpc),x.attended,brl(x.cpa),x.decision,x.reason]));
  const extras=r.ads?.exceptions.filter(x=>!r.ads.bySpend.includes(x))??[];
@@ -95,11 +97,11 @@ export function monthly(p,{previous,hermes}={}){
  const coverage=k=>count(a,k)+' de '+total;
  return '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><title>'+esc(e.name)+' • MeuLocal</title><style>'+style+'</style><main><div class="cover"><header>MEULOCAL &nbsp; / &nbsp; REVISÃO INTERNA</header><h1>'+esc(e.name)+'</h1>Monitoramento SEO e GEO &nbsp; · &nbsp; '+esc(a.date.split('-').reverse().join('/'))+'</div>'+
  section(1,'Buscas prioritárias e análise de reputação local conforme as fontes disponíveis.',localReputation(p)+sample+ '<h3>Consultas orgânicas por cliques</h3>'+organic+'<h3>Termos pagos por investimento</h3>'+paid)+
- section(2,'Avaliação das informações disponíveis para responder a dúvidas de pacientes.',key(geo==null?'Sem medição':geo+'/10',geo==null?'Não há respostas de IA documentadas para este período.':'menções em dez respostas documentadas')+note(e.geo))+
+ section(2,'Avaliação das informações disponíveis para responder a dúvidas de pacientes.',key(geo==null?'Sem medição':geo+'/10',geo==null?'Não há respostas de IA documentadas para este período.':'menções em dez respostas documentadas')+note(e.geo)+extra.ai)+
  section(3,'Domínios mais frequentes na amostra, contados uma vez por consulta.',r.references?.length?table(['Domínio de referência','Buscas com presença'],r.references)+note('Até cinco referências. Empates seguem a ordem de coleta. A frequência não mede participação de mercado.') :note('Nenhuma referência disponível.'))+
- section(4,'Verificação do HTML inicial e da resposta do servidor.',key(ok+'/'+total,'endereços com resposta HTTP de sucesso na coleta pontual')+table(['Verificação','Resultado'],[['Título da página',coverage('title')],['Descrição',coverage('description')],['Título principal H1',coverage('h1')],['URL canônica',coverage('canonical')],['/sitemap.xml','HTTP '+a.sitemap]])+note(e.technical)+(delta.length?table(['Mesmos endereços','Anterior','Atual','Variação'],delta):''))+
+ section(4,'Verificação do HTML inicial e da resposta do servidor.',key(ok+'/'+total,'endereços com resposta HTTP de sucesso na coleta pontual')+table(['Verificação','Resultado'],[['Título da página',coverage('title')],['Descrição',coverage('description')],['Título principal H1',coverage('h1')],['URL canônica',coverage('canonical')],['/sitemap.xml','HTTP '+a.sitemap]])+note(e.technical)+extra.tech+(delta.length?table(['Mesmos endereços','Anterior','Atual','Variação'],delta):''))+
  section(5,'Canais de contato e destinos dos botões individuais de agendamento.',table(['Canal','Páginas com link ou código'],[['Telefone',coverage('phone')],['WhatsApp',coverage('wa')],['Tag Manager',coverage('gtm')]])+table(['Destino','Botões'],[...channels])+note(e.commercial)+contacts)+
- section(6,'Prioridades para o próximo ciclo.',e.actions.map(s=>'<article>'+esc(s)+'</article>').join('')+note('As ações dependem de aprovação. Nenhuma alteração foi executada.'))+
+ section(6,'Prioridades para o próximo ciclo.',extra.trend+e.actions.map(s=>'<article>'+esc(s)+'</article>').join('')+note('As ações dependem de aprovação. Nenhuma alteração foi executada.'))+
  '<footer>'+esc(r.site)+' · '+(stage==='review'?'PDF conferido por hash, pendente de revisão humana.':'Atlas · sem validação do Hermes Desktop.')+'</footer></main></html>';
 }
 const style=`
