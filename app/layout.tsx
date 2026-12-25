@@ -6,7 +6,7 @@ import {siteConfig} from '@/lib/site';
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: 'MeuLocal | Mais avaliações no Google. Mais clientes locais.',
+    default: 'MeuLocal | Monitoramento de SEO e GEO para negócios locais',
     template: '%s | MeuLocal',
   },
   description: siteConfig.description,
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   openGraph: {
-    title: 'MeuLocal | Mais avaliações no Google. Mais clientes locais.',
+    title: 'MeuLocal | Monitoramento de SEO e GEO para negócios locais',
     description: siteConfig.description,
     type: 'website',
     locale: 'pt_BR',
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'MeuLocal | Mais avaliações no Google. Mais clientes locais.',
+    title: 'MeuLocal | Monitoramento de SEO e GEO para negócios locais',
     description: siteConfig.description,
   },
   robots: {
