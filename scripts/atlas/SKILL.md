@@ -29,3 +29,15 @@ No Mac, na raiz do MeuLocal com RCIA_ROOT apontando para o checkout confiável d
 Em 25/12/2026 a revisão do adaptador seo-hermes.mjs identificou limite de cinco achados, comando local seo-intel, PDF e revisão de hash. O adaptador não exige rcia-odonto explicitamente. O site-monitor gera totais do Search Console e valida evidências GEO fornecidas. Esses componentes não coletam o Top 10 pago. As saídas do Atlas ficam separadas. A geração integrada dos seis pilares e o acesso real às contas ainda exigem homologação.
 
 Testes na raiz do MeuLocal com RCIA_ROOT definido e exportado: `node --test scripts/site-monitor.test.mjs scripts/atlas/atlas.test.mjs`. Teste adicional na raiz de Resultado com IA: `node --test scripts/seo-hermes.test.mjs`. Nada é agendado, instalado ou enviado.
+
+## Revisão mensal integrada
+
+Com Node 24, rode `node scripts/atlas/monthly.mjs atual.json revisao.html` para uma revisão interna sem envio. O quarto argumento opcional é o JSON do mês anterior. O destino deve ser novo. Imprima pelo navegador para gerar o PDF. Sem histórico, use apenas a linha de base. A versão local não registra automaticamente o relatório em produção.
+
+Use o plano do Atlas. Para auditorias internas, inclua audit e editorial, cada um com o mesmo client, site e period. O exemplo demo() em monthly.test.mjs mostra o formato. Em audit, date é a data ISO da coleta. pages contém um registro por caminho com status HTTP em code, sha SHA-256 do HTML e as verificações booleanas title, description, h1, canonical, phone, wa e gtm. sitemap é o status HTTP de /sitemap.xml. routes contém um domínio por botão da página de agendamento principal. Confira o HTML original antes de preencher os dados. Em editorial, use apenas texto aprovado pelo operador para name, geo, technical, commercial e actions. No sample, action é a orientação editorial por consulta. Não use dados identificáveis de pacientes.
+
+Para vincular o PDF de um ciclo mensal do MeuLocal, o operador importa fromMonitor(planoAtlas, resultadoDeAnalyze, planoAnteriorOpcional) de monthly.mjs. Use o UUID do negócio como client. A função confere domínio, negócio, mês, evidências GEO e hash. Use apenas um resultado retornado diretamente pelo monitor confiável. O PDF do Hermes é verificado em separado, sem copiar conclusões automaticamente. O operador precisa revisar a redação e todas as evidências antes de distribuir. O escopo não inclui o envio ou a execução automática.
+
+Sem agenda atribuída, omita attended em ads. O relatório pode mostrar gasto e CPC, mantendo custo por atendimento indisponível. Sem acesso a uma fonte, omita a seção de dados correspondente do JSON. Nenhum dado ausente deve ser preenchido com zero.
+
+Com RCIA_ROOT exportado, rode `node --test scripts/site-monitor.test.mjs scripts/atlas/*.test.mjs`. Os testes integrados usam doubles locais de Firestore e Hermes e não representam execução no Desktop.

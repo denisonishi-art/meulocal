@@ -132,7 +132,9 @@ export async function analyze(plan,engine,read=one,search=searchConsole,live=liv
   await processRequest({id,site,api,run:async domain=>{pdf=await hermes(domain);return pdf}});
   const receipt=await api('/seo_requests/'+id);
   check(val(receipt,'state')==='review'&&val(receipt,'pdf_sha256')===digest(pdf),'Reconciliar revisão');
-  return {id,site,period,metrics,local,pdf,warnings,geo};
+  if(period!==undefined)check(val(receipt,'business_id')===businessId&&val(receipt,'period')===period&&
+    val(receipt,'site')===site&&val(receipt,'source_request')===requestId,'Reconciliar vínculo mensal');
+  return {id,site,period,metrics,local,pdf,warnings,geo,businessId,state:val(receipt,'state'),pdf_sha256:val(receipt,'pdf_sha256')};
 }
 export function report({site,period,metrics:m,pdf,warnings,geo}){
   const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
