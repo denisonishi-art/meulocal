@@ -6,12 +6,16 @@ function clientIp(request:Request){
   return forwarded||request.headers.get('x-real-ip')||'unknown';
 }
 
+export function rateLimitKey(request:Request){
+  const salt=process.env.RATE_LIMIT_SALT||process.env.ADMIN_ACCESS_KEY||'meulocal';
+  return createHash('sha256').update(`${salt}:${clientIp(request)}`).digest('hex');
+}
+
 export async function consumeRateLimit(request:Request,bucket:string,limit:number,windowSeconds=60){
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!url||!key)return {allowed:true,remaining:limit,mode:'fail_open' as const};
-  const salt=process.env.RATE_LIMIT_SALT||process.env.ADMIN_ACCESS_KEY||'meulocal';
-  const keyHash=createHash('sha256').update(`${salt}:${clientIp(request)}`).digest('hex');
+  const keyHash=rateLimitKey(request);
   const db=createClient(url,key,{auth:{persistSession:false}});
   const {data,error}=await db.rpc('consume_api_rate_limit',{p_key_hash:keyHash,p_bucket:bucket,p_window_seconds:windowSeconds,p_limit:limit});
   if(error)return {allowed:true,remaining:limit,mode:'fail_open' as const};
