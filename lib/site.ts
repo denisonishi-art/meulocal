@@ -2,6 +2,6 @@ export const siteUrl=(process.env.NEXT_PUBLIC_APP_URL||'https://meulocal.vercel.
 
 export const siteConfig={
   name:'MeuLocal',
-  description:'Ajude sua empresa a conquistar mais avaliações no Google, acompanhar sua reputação local e identificar oportunidades para ser mais escolhida na sua região.',
+  description:'Receba uma análise gratuita do seu site. Acompanhe buscas, presença em IAs, concorrentes e oportunidades de contato com um plano de ação mensal por R$ 497.',
   url:siteUrl,
 } as const;

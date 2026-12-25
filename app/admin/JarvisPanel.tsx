@@ -9,18 +9,19 @@ const date=(s:string)=>s.split('-').reverse().join('/');
 const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 type Row=ReturnType<typeof pipeline>[number];
 export default function JarvisPanel({revision}:{revision:number}){
+ const [requests,setRequests]=useState<{id:string;site:string;name:string;email:string;consent_at:string;state:string}[]|null>(null);
  const [rows,setRows]=useState<Row[]>([]),[checked,setChecked]=useState(''),[error,setError]=useState('');
  const [query,setQuery]=useState(''),[stage,setStage]=useState(''),[group,setGroup]=useState('all');
  useEffect(()=>{
   const ctrl=new AbortController();
-  setChecked('');setError('');setRows([]);
+  setChecked('');setError('');setRows([]);setRequests(null);
   (async()=>{
     try{
      const r=await fetch('/api/admin/jarvis',{cache:'no-store',signal:ctrl.signal});
      if(r.status===401){if(!ctrl.signal.aborted)setError('Sessão expirada. Entre novamente.');return}
      if(!r.ok)throw Error();
      const j=await r.json();
-     if(!ctrl.signal.aborted){setRows(pipeline(j.events as Entry[]));setChecked(stamp(j.checked))}
+     if(!ctrl.signal.aborted){setRequests(j.requests??null);setRows(pipeline(j.events as Entry[]));setChecked(stamp(j.checked))}
     }catch{if(!ctrl.signal.aborted)setError('Não foi possível consultar o histórico completo. Tente atualizar.')}
   })();
   return ()=>ctrl.abort();
@@ -34,10 +35,17 @@ export default function JarvisPanel({revision}:{revision:number}){
  const selected=filters.find(f=>f[0]===group)??filters[0];
  const visible=commercial.filter(r=>selected[2](r)&&(!stage||r.kind===stage)&&norm(r.clinic).includes(norm(query)));
  return <div className="jp">
-  <div className="jpBand"><div><small>RESULTADO COM IA &nbsp; / &nbsp; SEO + GEO</small>
+  <div className="jpBand"><div><small>MEULOCAL &nbsp; / &nbsp; SEO + GEO</small>
    <h2>Monitoramento de sites</h2><p>Jarvis acompanha a prospecção. Hermes e Atlas apoiam o diagnóstico.</p></div>
    <div><strong>R$ 497 <small>/ mês</small></strong><p><CalendarDays size={15}/> Retomada em 11/01/2027</p></div></div>
   {error?<p role="alert">{error} {error.includes('Sessão')&&<a href="/admin-login">Entrar</a>}</p>:!checked?<p role="status">Consultando registros…</p>:<>
+  <div className="jpBox" style={{padding:18,overflowWrap:'anywhere'}}>
+   <h2>Diagnósticos solicitados no MeuLocal</h2>
+   {!requests?<p>Fila de diagnósticos indisponível.</p>:!requests.length?<p>Nenhum pedido recebido.</p>:<>
+   <small>Últimos 100 pedidos · Fora do piloto de prospecção</small>
+   {requests.map(r=><details key={r.id}><summary>{stamp(r.consent_at)} · {r.site} · {new Map([['pending','Aguardando análise'],['running','Em análise'],['review','Em revisão'],['failed','Verificar falha'],['delivered','Entregue']]).get(r.state)||'Conferir'}</summary>
+    <p>{r.name} · {r.email}</p><small>Protocolo {r.id}</small></details>)}</>}
+  </div>
   <div className="jpCards">{filters.map(([id,label,pred])=><button key={id} type="button" aria-pressed={group===id} onClick={()=>{setGroup(id);setStage('');setQuery('')}}>
    <span>{label}</span><b>{commercial.filter(pred).length}</b></button>)}</div>
   <div className="jpGoal"><span>Meta do piloto · {commercial.length} de 10 clínicas</span><progress aria-label="Clínicas no piloto" max="10" value={Math.min(10,commercial.length)}/><span>Consulta em {checked} · Brasília</span></div>

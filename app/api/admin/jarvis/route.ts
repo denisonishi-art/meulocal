@@ -16,6 +16,9 @@ export async function GET(req:Request){
    .order('occurred_at',{ascending:false}).order('event_key').limit(1000).abortSignal(AbortSignal.timeout(7000));
   // Never infer sales eligibility from a partial history.
   if(error||!data||count!==data.length)throw Error();
-  return json({events:data,checked:new Date().toISOString()});
+  const requests=await db.from('site_diagnostics').select('id,site,name,email,consent_at,state')
+   .order('consent_at',{ascending:false}).limit(100).abortSignal(AbortSignal.timeout(5000))
+   .then(r=>r.error?null:r.data,()=>null);
+  return json({events:data,requests,checked:new Date().toISOString()});
  }catch{return json({error:'Histórico indisponível ou incompleto. Tente atualizar.'},503)}
 }
