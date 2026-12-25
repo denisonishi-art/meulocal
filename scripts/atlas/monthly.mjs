@@ -11,7 +11,32 @@ export const titles=['Sua visibilidade no Google','Sua presença nas inteligênc
 const table=(cols,rows)=>'<div class="scroll"><table><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 const note=s=>'<p>'+esc(s)+'</p>';
 const key=(n,s)=>'<div class="key"><strong>'+esc(n)+'</strong><span>'+esc(s)+'</span></div>';
-const section=(i,summary,body)=>'<section id="s'+i+'"><header>Resultado com IA &nbsp; / &nbsp; '+String(i).padStart(2,'0')+' de 06</header><h2>'+titles[i-1]+'</h2><p><b>O que você recebe</b> · '+esc(summary)+'</p>'+body+'</section>';
+const section=(i,summary,body)=>'<section id="s'+i+'"><header>MeuLocal &nbsp; / &nbsp; '+String(i).padStart(2,'0')+' de 06</header><h2>'+titles[i-1]+'</h2><p><b>O que você recebe</b> · '+esc(summary)+'</p>'+body+'</section>';
+// Manually reviewed public aggregates only. Never infer a zero, trend or response rate.
+function localReputation(p){
+ const x=p.reputation;
+ const title='<h3>Reputação local</h3>';
+ if(x==null)return title+note('Sem fonte pública confirmada para a unidade neste período.');
+ const label=v=>typeof v==='string'&&v.trim().length>0;
+ check(x.client===p.client&&x.site===p.site&&x.period===p.period&&x.verifiedUnit===true&&
+  /^\d{4}-\d{2}-\d{2}$/.test(x.date)&&x.date.slice(0,7)===p.period&&
+  new Date(x.date).toISOString().slice(0,10)===x.date&&label(x.source)&&
+  Array.isArray(x.peers)&&x.peers.length<=5);
+ const rows=[x.unit,...x.peers],urls=new Set();
+ const data=rows.map(r=>{
+  check(r&&label(r.name)&&Number.isFinite(r.rating)&&r.rating>=1&&r.rating<=5&&
+   Number.isSafeInteger(r.count)&&r.count>0&&label(r.url));
+  const u=new URL(r.url);
+  check(u.protocol==='https:'&&!u.username&&!u.password&&u.hostname===new URL(x.unit.url).hostname&&!urls.has(u.pathname));
+  urls.add(u.pathname);
+  return [r.name,r.rating.toLocaleString('pt-BR'),r.count];
+ });
+ return title+note(x.source+' · Consulta em '+x.date.split('-').reverse().join('/')+'. A fonte pode ter atraso de atualização.')+
+  table(['Unidade','Nota de 1 a 5','Avaliações'],data)+
+  rows.map(r=>'<a href="'+esc(r.url)+'">'+esc(r.name)+'</a>').join(' · ')+
+  (label(x.themes)?note('Temas nos comentários visíveis na amostra — '+x.themes):'')+
+  note('A nota e o total não medem a qualidade do serviço. Sem histórico verificado, não calculamos novas avaliações ou taxa de resposta.');
+}
 function validate(p){
  const {audit:a,editorial:e}=p;
  for(const s of [a,e])check(s&&s.site===p.site&&s.client===p.client&&s.period===p.period);
@@ -68,8 +93,8 @@ export function monthly(p,{previous,hermes}={}){
  const contacts=r.ga4?table(['Canal','Sessões','Eventos de contato'],r.ga4.map(x=>[x.channel,x.sessions,x.contactEvents])):note('GA4 indisponível. Sem contagem de sessões ou eventos. Links observados não comprovam cliques, conversas ou marcações.');
  const total=a.pages.length,ok=a.pages.filter(x=>x.code>=200&&x.code<300).length;
  const coverage=k=>count(a,k)+' de '+total;
- return '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><title>'+esc(e.name)+' • Resultado com IA</title><style>'+style+'</style><main><div class="cover"><header>RESULTADO COM IA &nbsp; / &nbsp; REVISÃO INTERNA</header><h1>'+esc(e.name)+'</h1>Monitoramento SEO e GEO &nbsp; · &nbsp; '+esc(a.date.split('-').reverse().join('/'))+'</div>'+
- section(1,'Dez buscas acompanhadas e prioridades de conteúdo.',sample+ '<h3>Consultas orgânicas por cliques</h3>'+organic+'<h3>Termos pagos por investimento</h3>'+paid)+
+ return '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\'"><title>'+esc(e.name)+' • MeuLocal</title><style>'+style+'</style><main><div class="cover"><header>MEULOCAL &nbsp; / &nbsp; REVISÃO INTERNA</header><h1>'+esc(e.name)+'</h1>Monitoramento SEO e GEO &nbsp; · &nbsp; '+esc(a.date.split('-').reverse().join('/'))+'</div>'+
+ section(1,'Buscas prioritárias e análise de reputação local conforme as fontes disponíveis.',localReputation(p)+sample+ '<h3>Consultas orgânicas por cliques</h3>'+organic+'<h3>Termos pagos por investimento</h3>'+paid)+
  section(2,'Avaliação das informações disponíveis para responder a dúvidas de pacientes.',key(geo==null?'Sem medição':geo+'/10',geo==null?'Não há respostas de IA documentadas para este período.':'menções em dez respostas documentadas')+note(e.geo))+
  section(3,'Domínios mais frequentes na amostra, contados uma vez por consulta.',r.references?.length?table(['Domínio de referência','Buscas com presença'],r.references)+note('Até cinco referências. Empates seguem a ordem de coleta. A frequência não mede participação de mercado.') :note('Nenhuma referência disponível.'))+
  section(4,'Verificação do HTML inicial e da resposta do servidor.',key(ok+'/'+total,'endereços com resposta HTTP de sucesso na coleta pontual')+table(['Verificação','Resultado'],[['Título da página',coverage('title')],['Descrição',coverage('description')],['Título principal H1',coverage('h1')],['URL canônica',coverage('canonical')],['/sitemap.xml','HTTP '+a.sitemap]])+note(e.technical)+(delta.length?table(['Mesmos endereços','Anterior','Atual','Variação'],delta):''))+

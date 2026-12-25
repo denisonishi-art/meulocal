@@ -85,3 +85,14 @@ test('fluxo mensal simulado desde o pedido até a revisão de seis pilares',{ski
    assert.throws(()=>fromMonitor(plan,{...result,...patch}));
  await assert.rejects(analyze(...args));
 });
+test('reputação na primeira seção com fonte e data, sem nota presumida',()=>{
+ const p=demo();
+ assert.match(monthly(p),/Sem fonte pública confirmada/);
+ p.reputation={site:p.site,client:p.client,period:p.period,verifiedUnit:true,date:'2026-12-25',
+  source:'Diretório',unit:{name:'Unidade A',url:'https://dir.example/a',rating:4.8,count:24},peers:[],themes:'<acolhimento>'};
+ const html=monthly(p);
+ assert.match(html.split('id="s2"')[0],/Reputação local.*Diretório.*25\/12\/2026.*4,8.*24.*&lt;acolhimento&gt;/s);
+ for(const patch of [{date:'2026-11-25'},{client:'other'},{verifiedUnit:false},{peers:[p.reputation.unit]},
+  {unit:{...p.reputation.unit,url:'javascript:void(0)'}},{unit:{...p.reputation.unit,rating:6}}])
+  assert.throws(()=>monthly({...p,reputation:{...p.reputation,...patch}}));
+});

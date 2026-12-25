@@ -5,7 +5,7 @@ import {paymentPlans} from '../lib/payments/plans';
 import SiteForm from './SiteForm';
 const plan=paymentPlans.essencial;
 const pillars=[
- {icon:Search,title:'Sua visibilidade no Google',question:'Quais buscas merecem sua atenção?',result:'Até 10 palavras-chave prioritárias e sugestões de conteúdo para cada uma. Com o Search Console, você vê também cliques, impressões e posição média por consulta.'},
+ {icon:Search,title:'Sua visibilidade no Google',question:'Como encontram e avaliam sua empresa?',result:'Até 10 palavras-chave prioritárias e sugestões de conteúdo. Quando há dados públicos, comparamos sua nota e o volume de avaliações com empresas da região.'},
  {icon:Sparkles,title:'Sua presença nas inteligências artificiais',question:'Que dúvidas o seu site ajuda a responder?',result:'Uma análise das perguntas que o site esclarece e das informações que faltam. Menções da sua marca em respostas de IA só entram quando há evidência registrada.'},
  {icon:Users,title:'Seus concorrentes',question:'Quem aparece quando alguém procura pelo seu serviço?',result:'Uma comparação com até cinco sites encontrados nas buscas acompanhadas, com exemplos de páginas e temas que você pode explorar.'},
  {icon:MonitorCheck,title:'A saúde do seu site',question:'O que pode dificultar a navegação ou a busca?',result:'Uma lista de páginas com problemas técnicos, como links com erro, títulos ausentes e caminhos duplicados, com indicação do que corrigir primeiro.'},
@@ -14,7 +14,8 @@ const pillars=[
 ];
 const questions=[
  ['O que muda depois do diagnóstico gratuito?','A análise gratuita usa informações públicas e chega por e-mail. A assinatura acompanha as mesmas oportunidades ao longo do tempo, verifica o que mudou e propõe as próximas ações. Você pode receber a análise sem marcar uma reunião.'],
- ['Preciso dar acesso às minhas contas?','Para começar, basta informar o site, seu nome e e-mail. Na assinatura, o acesso de leitura ao Google Search Console e ao Google Analytics 4 ou relatórios exportados permitem medir buscas e visitas. Nunca envie senhas.'],
+ ['Preciso dar acesso às minhas contas?','Para começar, basta informar o site, seu nome e e-mail. Na assinatura, o acesso de leitura ao Google Search Console e ao Google Analytics 4 ou relatórios exportados permitem medir cliques, impressões, posição média e visitas. Nunca envie senhas.'],
+ ['Como vocês acompanham minha reputação?', 'A cada mês, verificamos a nota, o total de avaliações e os temas dos comentários públicos disponíveis. Indicamos fonte e data da consulta. Comparamos a evolução quando temos medições da mesma unidade na mesma fonte. O plano não inclui responder a avaliações nem enviar alertas em tempo real.'],
  ['Como sei se uma palavra-chave está cara?','Se você anuncia, podemos analisar gastos e cliques do Google Ads. Para comparar o custo por atendimento com sua meta, precisamos também dos resultados atribuídos à campanha. Sem esse vínculo, mostramos a limitação e evitamos sugerir cortes sem evidência.'],
  ['O que fica fora da mensalidade?','A mensalidade cobre análise e recomendações. Alterações no site, gestão de anúncios, verba de mídia e gestão de avaliações no Google ficam fora do plano.'],
  ['Existe garantia de aparecer no Google ou nas IAs?','Não. Os resultados variam conforme a pesquisa, o local e a ferramenta. Identificamos o que foi observado e o que ainda precisa ser medido.']
@@ -66,7 +67,7 @@ export default function Home(){
     </section>
     <section id="planos" className={styles.plan}>
      <div><div className={styles.label}><span/> Um plano mensal</div><h2>MeuLocal — {plan.name}</h2><p>{plan.description}</p>
-      <ul>{['Até 10 palavras-chave e até 5 concorrentes','Comparação mensal dos indicadores disponíveis','Recomendações do que ampliar, reduzir, pausar ou explorar'].map(item=><li key={item}><Check size={18}/>{item}</li>)}</ul><p>Pagamento recorrente pelo Asaas. A assinatura depende da confirmação do pagamento.</p>
+      <ul>{['Até 10 palavras-chave e até 5 concorrentes','Reputação local e evolução dos indicadores comparáveis','Recomendações do que ampliar, reduzir, pausar ou explorar'].map(item=><li key={item}><Check size={18}/>{item}</li>)}</ul><p>Pagamento recorrente pelo Asaas. A assinatura depende da confirmação do pagamento.</p>
      </div>
      <div><div className={styles.price}>{(plan.amountCents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} <span>/ mês</span></div>{process.env.MEULOCAL_ASAAS_497_VERIFIED==='true'
       ? <a className={styles.start} href={`https://www.asaas.com/000/c/${plan.paymentLinkId}`}>Assinar por R$ {plan.amountCents/100}/mês <ArrowRight size={18}/></a>
